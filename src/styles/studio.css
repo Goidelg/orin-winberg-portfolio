@@ -95,13 +95,6 @@ html[data-view="shelf"] .studio-shell:not([data-open]) {
   opacity: 1;
 }
 
-/* Signature pixelation strictly on 3D canvas while DOM UI stays sharp */
-@media screen and (forced-colors: none) and (prefers-contrast: no-preference) {
-  .desk-overview.is-rendered .desk-canvas {
-    image-rendering: pixelated;
-  }
-}
-
 .desk-overview[data-aim="object"] .desk-canvas {
   cursor: pointer;
 }

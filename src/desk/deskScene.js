@@ -1,96 +1,102 @@
-// Pixel-sampled Three.js Interactive 3D Storyteller's Desk for Orin Winberg
+// High-Resolution Three.js Interactive 3D Storyteller's Desk for Orin Winberg
 import * as THREE from "three";
 import { assetUrl } from "../utils/assetUrl.js";
 
-function makeWoodTexture(base = "#9c6841", grain = "#744929") {
+function makeWoodTexture(base = "#9c6841", grain = "#744929", anisotropy = 1) {
   const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 256;
+  c.width = 1024;
+  c.height = 512;
   const ctx = c.getContext("2d");
   ctx.fillStyle = base;
-  ctx.fillRect(0, 0, 512, 256);
-  for (let i = 0; i < 95; i++) {
+  ctx.fillRect(0, 0, 1024, 512);
+  for (let i = 0; i < 160; i++) {
     ctx.strokeStyle = i % 3 === 0 ? "#b8825533" : grain + "44";
-    ctx.lineWidth = 1 + Math.random() * 2.5;
+    ctx.lineWidth = 1.5 + Math.random() * 3.5;
     ctx.beginPath();
-    const y = Math.random() * 256;
+    const y = Math.random() * 512;
     ctx.moveTo(0, y);
-    ctx.bezierCurveTo(170, y + (Math.random() - 0.5) * 14, 340, y + (Math.random() - 0.5) * 14, 512, y);
+    ctx.bezierCurveTo(340, y + (Math.random() - 0.5) * 26, 680, y + (Math.random() - 0.5) * 26, 1024, y);
     ctx.stroke();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = anisotropy;
   return tex;
 }
 
-function makeBlotterTexture() {
+function makeBlotterTexture(anisotropy = 1) {
   const c = document.createElement("canvas");
-  c.width = 512;
-  c.height = 256;
+  c.width = 1024;
+  c.height = 512;
   const ctx = c.getContext("2d");
   ctx.fillStyle = "#5c7564";
-  ctx.fillRect(0, 0, 512, 256);
+  ctx.fillRect(0, 0, 1024, 512);
   // Subtle leather grain
-  for (let i = 0; i < 1600; i++) {
+  for (let i = 0; i < 4200; i++) {
     ctx.fillStyle = i % 2 === 0 ? "#4d645422" : "#718b7822";
-    ctx.fillRect(Math.random() * 512, Math.random() * 256, 2, 2);
+    ctx.fillRect(Math.random() * 1024, Math.random() * 512, 3, 3);
   }
   // Stitched border
-  ctx.strokeStyle = "#b9c5a9aa";
-  ctx.lineWidth = 2;
-  ctx.setLineDash([7, 5]);
-  ctx.strokeRect(14, 14, 484, 228);
+  ctx.strokeStyle = "#b9c5a9bb";
+  ctx.lineWidth = 4;
+  ctx.setLineDash([14, 10]);
+  ctx.strokeRect(28, 28, 968, 456);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = anisotropy;
   return tex;
 }
 
-function makeLabelTexture(bg, fg, title, subtitle = "", accent = null) {
+function makeLabelTexture(bg, fg, title, subtitle = "", accent = null, anisotropy = 1) {
   const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 192;
+  c.width = 1024;
+  c.height = 768;
   const ctx = c.getContext("2d");
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 256, 192);
+  ctx.fillRect(0, 0, 1024, 768);
   if (accent) {
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 4;
-    ctx.strokeRect(10, 10, 236, 172);
+    ctx.lineWidth = 14;
+    ctx.strokeRect(40, 40, 944, 688);
   }
   ctx.fillStyle = fg;
   ctx.textAlign = "center";
-  ctx.font = '700 30px "Bricolage Grotesque", Georgia, sans-serif';
-  ctx.fillText(title, 128, subtitle ? 92 : 108, 224);
+  ctx.font = '700 120px "Bricolage Grotesque", Georgia, sans-serif';
+  ctx.fillText(title, 512, subtitle ? 368 : 432, 896);
   if (subtitle) {
-    ctx.font = '500 18px "IBM Plex Mono", monospace';
-    ctx.fillText(subtitle, 128, 128, 220);
+    ctx.font = '500 72px "IBM Plex Mono", monospace';
+    ctx.fillText(subtitle, 512, 512, 880);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = anisotropy;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
   return tex;
 }
 
 function makeOscilloscopeTexture(phase = 0) {
   const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 160;
+  c.width = 512;
+  c.height = 320;
   const ctx = c.getContext("2d");
   ctx.fillStyle = "#1d2b28";
-  ctx.fillRect(0, 0, 256, 160);
+  ctx.fillRect(0, 0, 512, 320);
   ctx.strokeStyle = "#365047";
-  ctx.lineWidth = 1;
-  for (let x = 24; x < 256; x += 28) {
-    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 160); ctx.stroke();
+  ctx.lineWidth = 2;
+  for (let x = 48; x < 512; x += 56) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 320); ctx.stroke();
   }
-  for (let y = 20; y < 160; y += 28) {
-    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke();
+  for (let y = 40; y < 320; y += 56) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
   }
   ctx.strokeStyle = "#d9ef9f";
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 7;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
   ctx.beginPath();
-  for (let x = 0; x <= 256; x += 4) {
-    const y = 80 + Math.sin(x * 0.055 + phase) * 34 * Math.sin(x * 0.012);
+  for (let x = 0; x <= 512; x += 4) {
+    const y = 160 + Math.sin(x * 0.0275 + phase) * 68 * Math.sin(x * 0.006);
     if (x === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
@@ -110,10 +116,12 @@ export function mountDeskScene({
 }) {
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "default" });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   } catch {
     return null;
   }
+
+  const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy?.() || 8);
 
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.04;
@@ -136,12 +144,12 @@ export function mountDeskScene({
   const sun = new THREE.DirectionalLight(0xffebd2, 2.05);
   sun.position.set(-4.5, 7.5, 4.8);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -5.5;
   sun.shadow.camera.right = 5.5;
   sun.shadow.camera.top = 4.5;
   sun.shadow.camera.bottom = -4.5;
-  sun.shadow.bias = -0.0005;
+  sun.shadow.bias = -0.0004;
   scene.add(sun);
 
   const fill = new THREE.DirectionalLight(0xcce2ef, 0.65);
@@ -158,11 +166,11 @@ export function mountDeskScene({
   scene.add(lampSpot, lampSpot.target);
 
   // Materials
-  const woodTex = makeWoodTexture("#9e6940", "#6f4526");
-  const woodDarkTex = makeWoodTexture("#7d4f2e", "#56331a");
+  const woodTex = makeWoodTexture("#9e6940", "#6f4526", maxAniso);
+  const woodDarkTex = makeWoodTexture("#7d4f2e", "#56331a", maxAniso);
   const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.78 });
   const woodDarkMat = new THREE.MeshStandardMaterial({ map: woodDarkTex, roughness: 0.82 });
-  const blotterMat = new THREE.MeshStandardMaterial({ map: makeBlotterTexture(), roughness: 0.92 });
+  const blotterMat = new THREE.MeshStandardMaterial({ map: makeBlotterTexture(maxAniso), roughness: 0.92 });
   const wallMat = new THREE.MeshStandardMaterial({ color: 0xddd4c2, roughness: 0.95 });
   const backPanelMat = new THREE.MeshStandardMaterial({ color: 0x5c6858, roughness: 0.95 });
   const creamPaperMat = new THREE.MeshStandardMaterial({ color: 0xfff8ea, roughness: 0.88 });
@@ -243,6 +251,8 @@ export function mountDeskScene({
   function loadCoverTex(url) {
     const t = texLoader.load(assetUrl(url));
     t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = maxAniso;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
     return t;
   }
 
@@ -255,7 +265,7 @@ export function mountDeskScene({
   drawerTray.position.set(0, -0.14, -0.6);
   drawerGroup.add(drawerTray);
   // Brass handle
-  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.028, 8, 18, Math.PI), brassMat);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.028, 16, 36, Math.PI), brassMat);
   handle.rotation.z = Math.PI;
   handle.position.set(0, 0.02, 0.1);
   drawerGroup.add(handle);
@@ -298,7 +308,7 @@ export function mountDeskScene({
     artPlane.position.set(0, 0.02, 0.008);
     pGroup.add(artPlane);
 
-    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), brassMat);
+    const pin = new THREE.Mesh(new THREE.SphereGeometry(0.018, 16, 16), brassMat);
     pin.position.set(0, 0.19, 0.016);
     pGroup.add(pin);
 
@@ -406,25 +416,25 @@ export function mountDeskScene({
   // Potted Plant on Left Shelf + Trailing Ivy
   const potMat = new THREE.MeshStandardMaterial({ color: 0xb85e3e, roughness: 0.85 });
   const leafMat = new THREE.MeshStandardMaterial({ color: 0x4b7444, roughness: 0.82 });
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.24, 12), potMat);
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.13, 0.24, 28), potMat);
   pot.position.set(-2.22, 1.24, -0.88);
   deskGroup.add(pot);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2;
-    const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.1, 0), leafMat);
+    const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.1, 1), leafMat);
     leaf.position.set(-2.22 + Math.cos(a) * 0.14, 1.41 + (i % 2) * 0.06, -0.88 + Math.sin(a) * 0.14);
     deskGroup.add(leaf);
   }
   // Trailing top ivy
   for (let i = 0; i < 6; i++) {
-    const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), leafMat);
+    const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 1), leafMat);
     leaf.position.set(-2.78 - Math.sin(i * 0.7) * 0.12, 2.24 - i * 0.18, -0.58 + i * 0.03);
     deskGroup.add(leaf);
   }
 
   // Tiny Glowing Firefly Figurine on Shelf Center
   const fireflyGlow = new THREE.Mesh(
-    new THREE.SphereGeometry(0.06, 10, 10),
+    new THREE.SphereGeometry(0.06, 20, 20),
     new THREE.MeshStandardMaterial({ color: 0xffe291, emissive: 0xffb84d, emissiveIntensity: 0.65 })
   );
   fireflyGlow.position.set(-0.22, 1.2, -0.84);
@@ -450,6 +460,7 @@ export function mountDeskScene({
   let oscCanvas = makeOscilloscopeTexture(0);
   const oscTex = new THREE.CanvasTexture(oscCanvas);
   oscTex.colorSpace = THREE.SRGBColorSpace;
+  oscTex.anisotropy = maxAniso;
   const oscScreen = new THREE.Mesh(
     new THREE.PlaneGeometry(0.5, 0.34),
     new THREE.MeshBasicMaterial({ map: oscTex })
@@ -460,7 +471,7 @@ export function mountDeskScene({
   // Knobs
   for (const [kx, ky] of [[0.27, 0.12], [0.27, -0.06]]) {
     const knob = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.055, 0.06, 0.06, 12),
+      new THREE.CylinderGeometry(0.055, 0.06, 0.06, 28),
       new THREE.MeshStandardMaterial({ color: 0x352b30, roughness: 0.5 })
     );
     knob.rotation.x = Math.PI / 2;
@@ -485,7 +496,7 @@ export function mountDeskScene({
   typeGroup.add(twBack);
 
   const roller = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.065, 0.065, 1.06, 14),
+    new THREE.CylinderGeometry(0.065, 0.065, 1.06, 32),
     new THREE.MeshStandardMaterial({ color: 0x2d262b, roughness: 0.5 })
   );
   roller.rotation.z = Math.PI / 2;
@@ -493,7 +504,7 @@ export function mountDeskScene({
   typeGroup.add(roller);
 
   // Typed manuscript sheet sticking out of roller
-  const sheetTex = makeLabelTexture("#fffaf0", "#422c41", "ORIN WINBERG", "STORY · AI · BOOKS");
+  const sheetTex = makeLabelTexture("#fffaf0", "#422c41", "ORIN WINBERG", "STORY · AI · BOOKS", null, maxAniso);
   const sheetMesh = new THREE.Mesh(
     new THREE.BoxGeometry(0.66, 0.52, 0.012),
     new THREE.MeshStandardMaterial({ map: sheetTex, roughness: 0.9 })
@@ -506,7 +517,7 @@ export function mountDeskScene({
   const keyMat = new THREE.MeshStandardMaterial({ color: 0xf7ecd7, roughness: 0.6 });
   for (let r = 0; r < 3; r++) {
     for (let k = 0; k < 7; k++) {
-      const key = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 8), keyMat);
+      const key = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 20), keyMat);
       key.position.set(-0.33 + k * 0.11, 0.2 - r * 0.025, 0.08 + r * 0.1);
       typeGroup.add(key);
     }
@@ -518,7 +529,7 @@ export function mountDeskScene({
   const filesGroup = new THREE.Group();
   filesGroup.position.set(-1.55, 0.04, 0.46);
   filesGroup.rotation.y = 0.18;
-  const folderTex = makeLabelTexture("#e6d1b0", "#4a3327", "Project files", "21 WORKS");
+  const folderTex = makeLabelTexture("#e6d1b0", "#4a3327", "Project files", "21 WORKS", null, maxAniso);
   const folderBottom = new THREE.Mesh(
     new THREE.BoxGeometry(0.95, 0.04, 0.74),
     new THREE.MeshStandardMaterial({ color: 0xd9bf97, roughness: 0.88 })
@@ -541,7 +552,7 @@ export function mountDeskScene({
   const nbGroup = new THREE.Group();
   nbGroup.position.set(0.92, 0.07, 0.18);
   nbGroup.rotation.y = -0.14;
-  const nbCoverTex = makeLabelTexture("#733b55", "#f6e7d8", "My notebook", "ABOUT ORIN", "#a26a82");
+  const nbCoverTex = makeLabelTexture("#733b55", "#f6e7d8", "My notebook", "ABOUT ORIN", "#a26a82", maxAniso);
   const nbMat = new THREE.MeshStandardMaterial({ map: nbCoverTex, roughness: 0.85 });
   const nbBody = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.1, 0.96), [
     creamPaperMat,
@@ -566,7 +577,7 @@ export function mountDeskScene({
   const lettersGroup = new THREE.Group();
   lettersGroup.position.set(1.06, 0.045, 0.96);
   lettersGroup.rotation.y = -0.22;
-  const envTex = makeLabelTexture("#fbf2e3", "#493542", "", "Letters · TEL AVIV");
+  const envTex = makeLabelTexture("#fbf2e3", "#493542", "", "Letters · TEL AVIV", null, maxAniso);
   const env1 = new THREE.Mesh(
     new THREE.BoxGeometry(0.78, 0.035, 0.52),
     new THREE.MeshStandardMaterial({ color: 0xefe2cc, roughness: 0.9 })
@@ -580,7 +591,7 @@ export function mountDeskScene({
   env2.rotation.y = 0.09;
   lettersGroup.add(env2);
   const seal = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.072, 0.076, 0.02, 14),
+    new THREE.CylinderGeometry(0.072, 0.076, 0.02, 32),
     new THREE.MeshStandardMaterial({ color: 0xa13b4c, roughness: 0.48 })
   );
   seal.position.set(0.02, 0.052, -0.06);
@@ -593,18 +604,19 @@ export function mountDeskScene({
   scratchGroup.position.set(-0.28, 0.036, 0.98);
   scratchGroup.rotation.y = 0.04;
   const ruledCanvas = document.createElement("canvas");
-  ruledCanvas.width = 256;
-  ruledCanvas.height = 192;
+  ruledCanvas.width = 1024;
+  ruledCanvas.height = 768;
   const rctx = ruledCanvas.getContext("2d");
   rctx.fillStyle = "#fff9ed";
-  rctx.fillRect(0, 0, 256, 192);
+  rctx.fillRect(0, 0, 1024, 768);
   rctx.strokeStyle = "#cfc5b6";
-  rctx.lineWidth = 2;
-  for (let y = 26; y < 180; y += 22) {
-    rctx.beginPath(); rctx.moveTo(16, y); rctx.lineTo(240, y); rctx.stroke();
+  rctx.lineWidth = 6;
+  for (let y = 104; y < 720; y += 88) {
+    rctx.beginPath(); rctx.moveTo(64, y); rctx.lineTo(960, y); rctx.stroke();
   }
   const ruledTex = new THREE.CanvasTexture(ruledCanvas);
   ruledTex.colorSpace = THREE.SRGBColorSpace;
+  ruledTex.anisotropy = maxAniso;
   const pad = new THREE.Mesh(
     new THREE.BoxGeometry(0.76, 0.02, 0.54),
     new THREE.MeshStandardMaterial({ map: ruledTex, roughness: 0.92 })
@@ -616,7 +628,7 @@ export function mountDeskScene({
   // Two resting pencils beside notebook
   for (const [px, col, rot] of [[1.56, 0xc97b8e, 0.25], [1.72, 0xe0b565, 0.22]]) {
     const pencil = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.022, 0.022, 0.85, 8),
+      new THREE.CylinderGeometry(0.022, 0.022, 0.85, 16),
       new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 })
     );
     pencil.rotation.x = Math.PI / 2;
@@ -629,24 +641,24 @@ export function mountDeskScene({
   const lampGroup = new THREE.Group();
   lampGroup.position.set(2.32, 0.02, 0.06);
   const lampGreen = new THREE.MeshStandardMaterial({ color: 0x3b6e57, roughness: 0.45 });
-  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.08, 16), lampGreen);
+  const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.08, 40), lampGreen);
   lampBase.position.set(0, 0.04, 0);
   lampGroup.add(lampBase);
-  const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.72, 8), brassMat);
+  const arm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.72, 20), brassMat);
   arm1.position.set(0.08, 0.4, -0.05);
   arm1.rotation.z = -0.22;
   lampGroup.add(arm1);
-  const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.65, 8), brassMat);
+  const arm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.65, 20), brassMat);
   arm2.position.set(-0.04, 0.94, -0.06);
   arm2.rotation.z = 0.42;
   lampGroup.add(arm2);
-  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.29, 0.32, 16, 1, true), lampGreen);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.29, 0.32, 40, 1, true), lampGreen);
   shade.position.set(-0.22, 1.16, -0.02);
   shade.rotation.z = 0.38;
   shade.material.side = THREE.DoubleSide;
   lampGroup.add(shade);
   const bulbMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(0.08, 10, 10),
+    new THREE.SphereGeometry(0.08, 20, 20),
     new THREE.MeshStandardMaterial({ color: 0xfff3d1, emissive: 0xffc873, emissiveIntensity: 0.15 })
   );
   bulbMesh.position.set(-0.22, 1.07, -0.02);
@@ -656,14 +668,14 @@ export function mountDeskScene({
 
   // Ceramic Pencil Cup + Upright Colored Pencils
   const cup = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.14, 0.12, 0.32, 14),
+    new THREE.CylinderGeometry(0.14, 0.12, 0.32, 32),
     new THREE.MeshStandardMaterial({ color: 0x628c8d, roughness: 0.55 })
   );
   cup.position.set(2.58, 0.18, 0.45);
   deskGroup.add(cup);
   for (const [dx, dz, rz, col] of [[-0.04, 0.02, 0.18, 0xd46a7e], [0.03, -0.03, -0.14, 0xe8b95a], [0.01, 0.04, 0.06, 0x5c8566]]) {
     const p = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.018, 0.018, 0.48, 8),
+      new THREE.CylinderGeometry(0.018, 0.018, 0.48, 16),
       new THREE.MeshStandardMaterial({ color: col, roughness: 0.68 })
     );
     p.position.set(2.58 + dx, 0.34, 0.45 + dz);
@@ -703,11 +715,10 @@ export function mountDeskScene({
     baseLookAt.set(0, isPortrait ? 0.65 : 0.72, -0.2);
     camera.updateProjectionMatrix();
 
-    // Intentional crisp pixelation ratio matching itsdavis.com
-    const targetScale = perf ? 0.42 : 0.68;
-    const maxPx = perf ? 320000 : 880000;
-    const limit = Math.sqrt(maxPx / Math.max(1, w * h));
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, targetScale, limit));
+    // Full crisp native HiDPI resolution (capped at 2x for smooth 60fps; 1x in performance mode)
+    const dpr = window.devicePixelRatio || 1;
+    const pixelRatio = perf ? 1 : Math.min(dpr, 2);
+    renderer.setPixelRatio(pixelRatio);
     renderer.setSize(w, h, false);
   }
 
