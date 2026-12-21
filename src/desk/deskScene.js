@@ -683,7 +683,7 @@ export function mountDeskScene({
     deskGroup.add(p);
   }
 
-  // State & Controls
+  // State & Controls (360° Free Pan + Pinch Zoom + Desktop Parallax)
   let nightMode = false;
   let drawerOpen = false;
   let drawerProgress = 0;
@@ -691,8 +691,52 @@ export function mountDeskScene({
   let pointerNdc = new THREE.Vector2(99, 99);
   let parallaxTarget = { x: 0, y: 0 };
   let parallaxCurr = { x: 0, y: 0 };
+
+  let panTarget = { x: 0, y: 0 };
+  let panCurr = { x: 0, y: 0 };
+  let panVel = { x: 0, y: 0 };
+  let zoomTarget = 1;
+  let zoomCurr = 1;
+
+  const activePointers = new Map(); // pointerId -> { x, y }
+  let isDragging = false;
+  let hasDragged = false;
+  let dragStartPos = { x: 0, y: 0 };
+  let lastSinglePos = { x: 0, y: 0 };
+  let lastPinchDist = 0;
+  let lastPinchMid = { x: 0, y: 0 };
+  let suppressClickUntil = 0;
+  let lastTapTime = 0;
+  let lastTapPos = { x: 0, y: 0 };
+  let notifiedFirstPan = false;
+
   const raycaster = new THREE.Raycaster();
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  function getPanBounds() {
+    const w = container.clientWidth || window.innerWidth;
+    const h = container.clientHeight || window.innerHeight;
+    const isPortrait = h > w * 1.05;
+    const zoomExtra = Math.max(0, (1 - zoomTarget) * 2.2);
+    return {
+      maxX: (isPortrait ? 2.65 : 1.75) + zoomExtra,
+      minY: (isPortrait ? -1.45 : -1.1) - zoomExtra * 0.6,
+      maxY: (isPortrait ? 1.55 : 1.2) + zoomExtra * 0.6,
+    };
+  }
+
+  function clampPan(p) {
+    const b = getPanBounds();
+    p.x = THREE.MathUtils.clamp(p.x, -b.maxX, b.maxX);
+    p.y = THREE.MathUtils.clamp(p.y, b.minY, b.maxY);
+  }
+
+  function getWorldUnitsPerPixel() {
+    const h = Math.max(1, container.clientHeight || window.innerHeight);
+    const dist = baseCamPos.distanceTo(baseLookAt) * zoomCurr;
+    const fovRad = THREE.MathUtils.degToRad(camera.fov);
+    return (2 * Math.tan(fovRad / 2) * dist) / h;
+  }
 
   function applyLighting(tNight) {
     scene.background.copy(dayBg).lerp(nightBg, tNight);
@@ -714,6 +758,8 @@ export function mountDeskScene({
     baseCamPos.set(0, isPortrait ? 3.25 : 2.74, isPortrait ? 6.1 : 5.26);
     baseLookAt.set(0, isPortrait ? 0.65 : 0.72, -0.2);
     camera.updateProjectionMatrix();
+    clampPan(panTarget);
+    clampPan(panCurr);
 
     // Full crisp native HiDPI resolution (capped at 2x for smooth 60fps; 1x in performance mode)
     const dpr = window.devicePixelRatio || 1;
@@ -722,7 +768,101 @@ export function mountDeskScene({
     renderer.setSize(w, h, false);
   }
 
-  function updatePointer(ev) {
+  function getTwoPointerMetrics() {
+    const pts = Array.from(activePointers.values());
+    const dx = pts[1].x - pts[0].x;
+    const dy = pts[1].y - pts[0].y;
+    return {
+      dist: Math.hypot(dx, dy),
+      mid: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 },
+    };
+  }
+
+  function onPointerDown(ev) {
+    if (ev.pointerType === "mouse" && ev.button !== 0) return;
+    try {
+      canvas.setPointerCapture(ev.pointerId);
+    } catch {}
+
+    activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    panVel.x = 0;
+    panVel.y = 0;
+
+    if (activePointers.size === 1) {
+      isDragging = true;
+      hasDragged = false;
+      dragStartPos = { x: ev.clientX, y: ev.clientY };
+      lastSinglePos = { x: ev.clientX, y: ev.clientY };
+    } else if (activePointers.size === 2) {
+      isDragging = true;
+      hasDragged = true;
+      container.classList.add("is-dragging");
+      onHoverObject?.(null, 0, 0);
+      const m = getTwoPointerMetrics();
+      lastPinchDist = m.dist;
+      lastPinchMid = m.mid;
+    }
+  }
+
+  function onPointerMove(ev) {
+    // Active drag / pinch panning (works on touch, pen, and mouse drag in any direction)
+    if (activePointers.has(ev.pointerId)) {
+      activePointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+
+      if (activePointers.size === 1 && isDragging) {
+        const dx = ev.clientX - lastSinglePos.x;
+        const dy = ev.clientY - lastSinglePos.y;
+        lastSinglePos = { x: ev.clientX, y: ev.clientY };
+
+        const totalMove = Math.hypot(ev.clientX - dragStartPos.x, ev.clientY - dragStartPos.y);
+        if (!hasDragged && totalMove >= 8) {
+          hasDragged = true;
+          container.classList.add("is-dragging");
+          onHoverObject?.(null, 0, 0);
+          if (!notifiedFirstPan) {
+            notifiedFirstPan = true;
+            container.dispatchEvent(new CustomEvent("desk-panned"));
+          }
+        }
+
+        if (hasDragged) {
+          const unitsPerPx = getWorldUnitsPerPixel();
+          // Natural 1:1 finger-grab panning in all directions (left, right, up, down, diagonal)
+          const stepX = -dx * unitsPerPx;
+          const stepY = dy * unitsPerPx;
+          panTarget.x += stepX;
+          panTarget.y += stepY;
+          clampPan(panTarget);
+          panVel.x = stepX * 0.65;
+          panVel.y = stepY * 0.65;
+        }
+        return;
+      }
+
+      if (activePointers.size >= 2) {
+        const m = getTwoPointerMetrics();
+        if (lastPinchDist > 10 && m.dist > 10) {
+          const ratio = lastPinchDist / m.dist;
+          zoomTarget = THREE.MathUtils.clamp(zoomTarget * ratio, 0.58, 1.25);
+        }
+        const dx = m.mid.x - lastPinchMid.x;
+        const dy = m.mid.y - lastPinchMid.y;
+        const unitsPerPx = getWorldUnitsPerPixel();
+        panTarget.x += -dx * unitsPerPx;
+        panTarget.y += dy * unitsPerPx;
+        clampPan(panTarget);
+        lastPinchDist = m.dist;
+        lastPinchMid = m.mid;
+        if (!notifiedFirstPan) {
+          notifiedFirstPan = true;
+          container.dispatchEvent(new CustomEvent("desk-panned"));
+        }
+        return;
+      }
+    }
+
+    // Desktop hover parallax + object aiming (mouse only)
+    if (ev.pointerType !== "mouse") return;
     const rect = canvas.getBoundingClientRect();
     pointerNdc.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
     pointerNdc.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
@@ -746,7 +886,57 @@ export function mountDeskScene({
     }
   }
 
+  function onPointerUpOrCancel(ev) {
+    if (!activePointers.has(ev.pointerId)) return;
+    activePointers.delete(ev.pointerId);
+    try {
+      canvas.releasePointerCapture(ev.pointerId);
+    } catch {}
+
+    if (activePointers.size === 1) {
+      // Seamlessly continue 1-finger pan after releasing 2nd pinch finger
+      const remaining = Array.from(activePointers.values())[0];
+      lastSinglePos = { x: remaining.x, y: remaining.y };
+      panVel.x = 0;
+      panVel.y = 0;
+      return;
+    }
+
+    if (hasDragged) {
+      suppressClickUntil = performance.now() + 320;
+    } else if (ev.type === "pointerup") {
+      // Double-tap on empty space smoothly recenters the desk
+      const now = performance.now();
+      const dtTap = now - lastTapTime;
+      const distTap = Math.hypot(ev.clientX - lastTapPos.x, ev.clientY - lastTapPos.y);
+      if (dtTap < 320 && distTap < 36) {
+        const rect = canvas.getBoundingClientRect();
+        const ndc = new THREE.Vector2(
+          ((ev.clientX - rect.left) / rect.width) * 2 - 1,
+          -((ev.clientY - rect.top) / rect.height) * 2 + 1
+        );
+        raycaster.setFromCamera(ndc, camera);
+        const hits = raycaster.intersectObjects(interactives, true);
+        if (!hits.length) {
+          panTarget.x = 0;
+          panTarget.y = 0;
+          zoomTarget = 1;
+          panVel.x = 0;
+          panVel.y = 0;
+          suppressClickUntil = now + 300;
+        }
+      }
+      lastTapTime = now;
+      lastTapPos = { x: ev.clientX, y: ev.clientY };
+    }
+
+    isDragging = false;
+    hasDragged = false;
+    container.classList.remove("is-dragging");
+  }
+
   function handleClick(ev) {
+    if (performance.now() < suppressClickUntil) return;
     const rect = canvas.getBoundingClientRect();
     const ndc = new THREE.Vector2(
       ((ev.clientX - rect.left) / rect.width) * 2 - 1,
@@ -774,7 +964,10 @@ export function mountDeskScene({
     onSelectObject?.(meta);
   }
 
-  canvas.addEventListener("pointermove", updatePointer);
+  canvas.addEventListener("pointerdown", onPointerDown);
+  canvas.addEventListener("pointermove", onPointerMove);
+  canvas.addEventListener("pointerup", onPointerUpOrCancel);
+  canvas.addEventListener("pointercancel", onPointerUpOrCancel);
   canvas.addEventListener("pointerleave", () => {
     hoveredRoot = null;
     delete container.dataset.aim;
@@ -791,6 +984,9 @@ export function mountDeskScene({
   let prevNow = performance.now();
   let lastOscDraw = 0;
   let paused = false;
+
+  const camDir = new THREE.Vector3();
+  const currLookAt = new THREE.Vector3();
 
   function tick(now) {
     rafId = requestAnimationFrame(tick);
@@ -825,17 +1021,43 @@ export function mountDeskScene({
       oscTex.needsUpdate = true;
     }
 
-    // Subtle camera parallax
+    // Smooth inertia glide after lifting finger
+    if (!isDragging && (Math.abs(panVel.x) > 0.0005 || Math.abs(panVel.y) > 0.0005)) {
+      const frameScale = dt * 60;
+      panTarget.x += panVel.x * frameScale;
+      panTarget.y += panVel.y * frameScale;
+      clampPan(panTarget);
+      const damping = Math.pow(0.88, frameScale);
+      panVel.x *= damping;
+      panVel.y *= damping;
+    }
+
+    // Smoothly approach pan & zoom targets
+    const panSmooth = Math.min(1, dt * (isDragging ? 22 : 12));
+    panCurr.x += (panTarget.x - panCurr.x) * panSmooth;
+    panCurr.y += (panTarget.y - panCurr.y) * panSmooth;
+    zoomCurr += (zoomTarget - zoomCurr) * Math.min(1, dt * 14);
+
+    // Subtle desktop hover parallax
     if (!reducedMotion.matches) {
       parallaxCurr.x += (parallaxTarget.x - parallaxCurr.x) * 0.07;
       parallaxCurr.y += (parallaxTarget.y - parallaxCurr.y) * 0.07;
     }
-    camera.position.set(
-      baseCamPos.x + parallaxCurr.x,
-      baseCamPos.y + parallaxCurr.y,
-      baseCamPos.z
+
+    // Apply zoom along base viewing ray + 360° pan along X, Y & gentle Z depth follow
+    camDir.subVectors(baseCamPos, baseLookAt).multiplyScalar(zoomCurr);
+    const panZ = -panCurr.y * 0.32;
+    currLookAt.set(
+      baseLookAt.x + panCurr.x,
+      baseLookAt.y + panCurr.y,
+      baseLookAt.z + panZ
     );
-    camera.lookAt(baseLookAt);
+    camera.position.set(
+      currLookAt.x + camDir.x + parallaxCurr.x,
+      currLookAt.y + camDir.y + parallaxCurr.y,
+      currLookAt.z + camDir.z
+    );
+    camera.lookAt(currLookAt);
 
     renderer.render(scene, camera);
   }
@@ -858,6 +1080,16 @@ export function mountDeskScene({
     },
     closeDrawer() {
       drawerOpen = false;
+    },
+    resetView() {
+      panTarget.x = 0;
+      panTarget.y = 0;
+      zoomTarget = 1;
+      panVel.x = 0;
+      panVel.y = 0;
+    },
+    getPanState() {
+      return { x: panCurr.x, y: panCurr.y, zoom: zoomCurr };
     },
     setPaused(p) {
       paused = Boolean(p);

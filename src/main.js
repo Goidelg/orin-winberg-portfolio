@@ -192,6 +192,7 @@ function mountScaffold() {
       <div class="desk-overview" id="desk-overview">
         <canvas class="desk-canvas" id="desk-canvas" aria-label="Interactive 3D writing desk"></canvas>
         <div class="desk-hover-label" id="desk-hover-label" aria-hidden="true"></div>
+        <div class="desk-pan-hint desk-only" id="desk-pan-hint" aria-hidden="true"></div>
         <div class="desk-nameplate desk-only" id="desk-nameplate"></div>
         <div class="desk-fallback" id="desk-fallback"></div>
         <nav class="desk-profiles desk-only" id="desk-profiles" aria-label="Links"></nav>
@@ -358,6 +359,14 @@ function renderDeskChrome() {
       ${ICONS.lamp}
     </button>
   `;
+  const panHint = document.getElementById("desk-pan-hint");
+  if (panHint) {
+    panHint.textContent =
+      state.lang === "he"
+        ? "גררו לכל כיוון לסיור בשולחן · צביטה לזום"
+        : "Drag in any direction to pan · Pinch to zoom";
+  }
+
   plate.querySelector("#lamp-hud-btn").addEventListener("click", () => {
     state.nightMode = !state.nightMode;
     deskApi?.setNightMode(state.nightMode);
@@ -1840,6 +1849,14 @@ async function boot() {
       setTimeout(() => openPostcardModal(), 420);
     },
   });
+
+  const panHintEl = document.getElementById("desk-pan-hint");
+  if (panHintEl && state.view === "desk") {
+    requestAnimationFrame(() => panHintEl.classList.add("is-visible"));
+    const hideHint = () => panHintEl.classList.remove("is-visible");
+    deskStage.addEventListener("desk-panned", hideHint, { once: true });
+    setTimeout(hideHint, 5500);
+  }
 
   if (state.view === "shelf") {
     deskApi?.setPaused(true);

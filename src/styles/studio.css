@@ -72,6 +72,11 @@ html[data-view="shelf"] .studio-shell:not([data-open]) {
   display: none;
 }
 
+html[data-view="desk"],
+html[data-view="desk"] body {
+  overscroll-behavior: none;
+}
+
 .desk-overview {
   position: relative;
   grid-area: 1 / 1;
@@ -79,6 +84,9 @@ html[data-view="shelf"] .studio-shell:not([data-open]) {
   min-height: 480px;
   overflow: hidden;
   background: var(--studio-bg);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .desk-canvas {
@@ -89,14 +97,49 @@ html[data-view="shelf"] .studio-shell:not([data-open]) {
   height: 100%;
   opacity: 0;
   transition: opacity 0.35s ease;
+  touch-action: none;
+  cursor: grab;
+}
+
+.desk-overview.is-dragging .desk-canvas {
+  cursor: grabbing;
 }
 
 .desk-overview.is-rendered .desk-canvas {
   opacity: 1;
 }
 
-.desk-overview[data-aim="object"] .desk-canvas {
+.desk-overview[data-aim="object"]:not(.is-dragging) .desk-canvas {
   cursor: pointer;
+}
+
+.desk-pan-hint {
+  position: absolute;
+  z-index: 7;
+  bottom: max(126px, calc(116px + env(safe-area-inset-bottom)));
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  padding: 6px 13px;
+  border-radius: 99px;
+  background: #2b1d2ed9;
+  color: #fff8ee;
+  border: 1px solid #ffffff26;
+  font: 550 12.5px/1.25 var(--headline);
+  white-space: nowrap;
+  box-shadow: 0 4px 16px #1e121b38;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.desk-pan-hint.is-visible {
+  opacity: 1;
+}
+
+@media (min-width: 901px) and (pointer: fine) {
+  .desk-pan-hint {
+    display: none;
+  }
 }
 
 /* Hover Tooltip Pill for 3D Objects */
