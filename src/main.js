@@ -122,7 +122,7 @@ function setView(nextView, updateHash = true) {
   state.openRoom = null;
   document.documentElement.dataset.view = nextView;
   if (updateHash) {
-    const nextHash = nextView === "shelf" ? "#boring" : "#desk";
+    const nextHash = nextView === "shelf" ? "#portfolio" : "#desk";
     if (location.hash !== nextHash) {
       history.pushState({ view: nextView }, "", nextHash);
     }
@@ -304,8 +304,11 @@ function mountScaffold() {
   });
 
   window.addEventListener("popstate", () => {
-    const isBoring = location.hash === "#boring" || location.hash === "#shelf";
-    setView(isBoring ? "shelf" : "desk", false);
+    const isPortfolio = location.hash === "#portfolio" || location.hash === "#boring" || location.hash === "#shelf";
+    if (location.hash === "#boring") {
+      history.replaceState(null, "", location.pathname + location.search + "#portfolio");
+    }
+    setView(isPortfolio ? "shelf" : "desk", false);
   });
 
   scratchApi = initScratchPad(document.getElementById("scratch-dialog"), () => t());
@@ -449,7 +452,7 @@ function renderBoringMode() {
   const mast = document.getElementById("mast");
   mast.innerHTML = `
     <div class="page-width mast-inner">
-      <a href="#boring" class="byline" id="mast-brand">${copy.name}</a>
+      <a href="#portfolio" class="byline" id="mast-brand">${copy.name}</a>
       <nav aria-label="Main sections">
         <a href="#workbench" data-open-room="workbench">${copy.nav.workbench}</a>
         <a href="#media-gallery">${copy.ctaGallery}</a>

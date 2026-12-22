@@ -35,13 +35,15 @@
         const lang = savedLang === "en" ? "en" : "he";
         document.documentElement.lang = lang;
         document.documentElement.dir = lang === "he" ? "rtl" : "ltr";
-        const isBoringPath = /\/boring\/?$/.test(location.pathname);
-        if (isBoringPath) {
-          const cleanPath = location.pathname.replace(/\/boring\/?$/, "/");
-          history.replaceState(null, "", cleanPath + "#boring");
+        const isShelfPath = /\/(portfolio|boring)\/?$/.test(location.pathname);
+        if (isShelfPath) {
+          const cleanPath = location.pathname.replace(/\/(portfolio|boring)\/?$/, "/");
+          history.replaceState(null, "", cleanPath + "#portfolio");
+        } else if (location.hash === "#boring" || location.hash === "#shelf") {
+          history.replaceState(null, "", location.pathname + location.search + "#portfolio");
         }
-        const isBoring = isBoringPath || location.hash === "#boring" || location.hash === "#shelf";
-        document.documentElement.dataset.view = isBoring ? "shelf" : "desk";
+        const isShelf = isShelfPath || location.hash === "#portfolio" || location.hash === "#boring" || location.hash === "#shelf";
+        document.documentElement.dataset.view = isShelf ? "shelf" : "desk";
       })();
     </script>
   </head>

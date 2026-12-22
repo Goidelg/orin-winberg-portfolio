@@ -1524,7 +1524,7 @@ export function initAdminStudio({ getSiteLang, onSiteRefresh }) {
   function closeAdmin() {
     if (dialog.open) dialog.close();
     if (location.hash === "#admin") {
-      history.replaceState(null, "", document.documentElement.dataset.view === "shelf" ? "#boring" : "#desk");
+      history.replaceState(null, "", document.documentElement.dataset.view === "shelf" ? "#portfolio" : "#desk");
     }
     onSiteRefresh?.();
     updateDraftBanner();
@@ -1532,7 +1532,7 @@ export function initAdminStudio({ getSiteLang, onSiteRefresh }) {
 
   dialog.addEventListener("close", () => {
     if (location.hash === "#admin") {
-      history.replaceState(null, "", document.documentElement.dataset.view === "shelf" ? "#boring" : "#desk");
+      history.replaceState(null, "", document.documentElement.dataset.view === "shelf" ? "#portfolio" : "#desk");
     }
     onSiteRefresh?.();
     updateDraftBanner();

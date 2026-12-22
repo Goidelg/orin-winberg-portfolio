@@ -12,8 +12,8 @@ export default defineConfig({
       name: "rewrite-nested-assets",
       configureServer(server) {
         server.middlewares.use((req, _res, next) => {
-          if (req.url && /\/boring\/assets\//.test(req.url)) {
-            req.url = req.url.replace(/\/boring\/assets\//, "/assets/");
+          if (req.url && /\/(portfolio|boring)\/assets\//.test(req.url)) {
+            req.url = req.url.replace(/\/(portfolio|boring)\/assets\//, "/assets/");
           }
           next();
         });
